@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darwin Tapales — Property & STR Operations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #17242B;
+    --ink-soft: #1F313A;
+    --paper: #F3EEE4;
+    --paper-dim: #E7E0D0;
+    --text: #E9E4D8;
+    --text-dim: #A9B4B4;
+    --brass: #C68E3F;
+    --brass-soft: #7A5A2C;
+    --clay: #B0503A;
+    --sage: #7FA48B;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Source Serif 4', Georgia, serif;
+    --radius: 3px;
+    --maxw: 920px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:var(--serif);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--brass); color:var(--ink);}
+  :focus-visible{outline:2px solid var(--brass); outline-offset:3px;}
+
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px;}
+
+  /* ---------- Top status bar ---------- */
+  header.topbar{
+    position:sticky; top:0; z-index:50;
+    background:rgba(23,36,43,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid rgba(233,228,216,0.12);
+  }
+  .topbar-inner{
+    max-width:var(--maxw); margin:0 auto; padding:14px 24px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-family:var(--mono); font-size:12px; letter-spacing:0.04em;
+  }
+  .brand{font-weight:600; color:var(--text); text-decoration:none; font-size:13px;}
+  .status-pill{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:5px 10px; border:1px solid rgba(127,164,139,0.4);
+    border-radius:20px; color:var(--sage); text-transform:uppercase;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--sage); box-shadow:0 0 0 0 rgba(127,164,139,0.6); animation:pulse 2.4s infinite;}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(127,164,139,0.55);}
+    70%{box-shadow:0 0 0 7px rgba(127,164,139,0);}
+    100%{box-shadow:0 0 0 0 rgba(127,164,139,0);}
+  }
+  nav.toplinks{display:none;}
+  @media(min-width:640px){
+    nav.toplinks{display:flex; gap:20px;}
+    nav.toplinks a{text-decoration:none; color:var(--text-dim); transition:color .15s;}
+    nav.toplinks a:hover{color:var(--brass);}
+  }
+
+  /* ---------- Hero ---------- */
+  .hero{padding:88px 0 64px; position:relative; overflow:hidden;}
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:0.12em;
+    color:var(--brass); text-transform:uppercase; margin:0 0 18px;
+  }
+  h1.headline{
+    font-family:var(--mono); font-weight:700;
+    font-size:clamp(30px, 5.4vw, 54px);
+    line-height:1.08; letter-spacing:-0.01em;
+    margin:0 0 22px; color:var(--paper);
+  }
+  h1.headline .accent{color:var(--brass);}
+  .hero-lede{
+    font-family:var(--serif); font-size:19px; color:var(--text-dim);
+    max-width:620px; margin:0 0 36px;
+  }
+  .stamp{
+    position:absolute; top:70px; right:0px;
+    font-family:var(--mono); font-size:13px; font-weight:700;
+    color:var(--sage); border:2px solid var(--sage);
+    padding:8px 14px; border-radius:4px;
+    transform:rotate(6deg); opacity:0.9;
+    letter-spacing:0.06em;
+    display:none;
+  }
+  @media(min-width:760px){ .stamp{display:block;} }
+
+  .hero-meta{
+    display:flex; flex-wrap:wrap; gap:10px 28px;
+    font-family:var(--mono); font-size:12.5px; color:var(--text-dim);
+  }
+  .hero-meta span{white-space:nowrap;}
+  .hero-meta strong{color:var(--paper); font-weight:600;}
+
+  /* ---------- Section shell ---------- */
+  section{padding:56px 0;}
+  section + section{border-top:1px solid rgba(233,228,216,0.08);}
+  .section-head{margin-bottom:32px;}
+  .section-tag{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:0.14em;
+    color:var(--brass); text-transform:uppercase; margin:0 0 8px;
+  }
+  h2.section-title{
+    font-family:var(--mono); font-size:clamp(20px,3vw,28px);
+    color:var(--paper); margin:0; font-weight:600;
+  }
+
+  /* ---------- Tag badges ---------- */
+  .tags{display:flex; flex-wrap:wrap; gap:9px;}
+  .tag{
+    font-family:var(--mono); font-size:12px; padding:6px 11px;
+    border:1px solid rgba(233,228,216,0.22); border-radius:20px;
+    color:var(--text-dim);
+  }
+  .tag.tool{color:var(--paper); border-color:rgba(198,142,63,0.35); background:rgba(198,142,63,0.07);}
+
+  /* ---------- Ticket cards (experience) ---------- */
+  .ticket{
+    background:var(--ink-soft);
+    border:1px solid rgba(233,228,216,0.1);
+    border-left:3px solid var(--brass);
+    border-radius:var(--radius);
+    padding:24px 26px;
+    margin-bottom:18px;
+    opacity:0; transform:translateY(14px);
+    transition:opacity .5s ease, transform .5s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  .ticket.in-view{opacity:1; transform:translateY(0);}
+  .ticket:hover{border-color:rgba(198,142,63,0.6); box-shadow:0 6px 24px rgba(0,0,0,0.25);}
+  .ticket-top{
+    display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between;
+    gap:8px 16px; margin-bottom:6px;
+  }
+  .ticket-id{font-family:var(--mono); font-size:11.5px; color:var(--text-dim); letter-spacing:0.06em;}
+  .ticket-status{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:0.08em;
+    color:var(--sage); border:1px solid rgba(127,164,139,0.4);
+    padding:3px 9px; border-radius:12px; text-transform:uppercase;
+  }
+  h3.ticket-title{
+    font-family:var(--serif); font-weight:600; font-size:19px;
+    color:var(--paper); margin:2px 0 2px;
+  }
+  .ticket-org{font-family:var(--mono); font-size:12.5px; color:var(--brass); margin:0 0 4px;}
+  .ticket-dates{font-family:var(--mono); font-size:11.5px; color:var(--text-dim); margin:0 0 14px;}
+  .ticket ul{margin:0 0 16px; padding-left:20px;}
+  .ticket li{margin-bottom:6px; color:var(--text); font-size:15.5px;}
+  .ticket li::marker{color:var(--brass);}
+
+  /* ---------- Case studies ---------- */
+  .case-grid{display:grid; grid-template-columns:1fr; gap:16px;}
+  @media(min-width:720px){ .case-grid{grid-template-columns:1fr 1fr;} }
+  .case{
+    background:var(--ink-soft); border:1px solid rgba(233,228,216,0.1);
+    border-radius:var(--radius); padding:20px 22px;
+  }
+  .case-tag{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--clay); margin:0 0 10px;
+    display:inline-block; border:1px solid rgba(176,80,58,0.4);
+    padding:3px 9px; border-radius:12px;
+  }
+  .case p.msg{
+    font-family:var(--mono); font-size:13px; color:var(--text-dim);
+    background:rgba(0,0,0,0.18); padding:12px 14px; border-radius:4px;
+    border-left:2px solid var(--clay); margin:0 0 14px;
+  }
+  .case p.resolve{font-size:15px; margin:0; color:var(--text);}
+  .case p.resolve strong{color:var(--sage); font-family:var(--mono); font-size:11px; letter-spacing:0.06em; display:block; margin-bottom:6px; text-transform:uppercase;}
+
+  /* ---------- Earlier roles log ---------- */
+  .log{font-family:var(--mono); font-size:13.5px;}
+  .log-row{
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px;
+    padding:12px 0; border-bottom:1px dashed rgba(233,228,216,0.12);
+    color:var(--text-dim);
+  }
+  .log-row:last-child{border-bottom:none;}
+  .log-role{color:var(--text);}
+  .log-note{
+    font-family:var(--serif); font-size:14.5px; color:var(--text-dim);
+    margin-top:14px; padding-top:14px; border-top:1px solid rgba(233,228,216,0.1);
+  }
+
+  /* ---------- Contact ---------- */
+  .contact-card{
+    background:linear-gradient(135deg, rgba(198,142,63,0.1), rgba(127,164,139,0.06));
+    border:1px solid rgba(198,142,63,0.3);
+    border-radius:var(--radius); padding:36px 30px;
+    text-align:left;
+  }
+  .contact-ticket{font-family:var(--mono); font-size:12px; color:var(--brass); letter-spacing:0.08em; margin:0 0 10px; text-transform:uppercase;}
+  .contact-card h2{font-family:var(--mono); font-size:24px; color:var(--paper); margin:0 0 14px;}
+  .contact-links{display:flex; flex-wrap:wrap; gap:14px 28px; font-family:var(--mono); font-size:14px; margin-top:18px;}
+  .contact-links a{text-decoration:none; color:var(--paper); border-bottom:1px solid var(--brass); padding-bottom:2px;}
+  .contact-links a:hover{color:var(--brass);}
+
+  footer{padding:30px 0 50px; font-family:var(--mono); font-size:11.5px; color:var(--text-dim); text-align:center;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+    .ticket{opacity:1; transform:none;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="#top" class="brand">D. TAPALES</a>
+    <nav class="toplinks">
+      <a href="#experience">Experience</a>
+      <a href="#tools">Tools</a>
+      <a href="#cases">Case Log</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <span class="status-pill"><span class="dot"></span>Open to work</span>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero wrap">
+    <div class="stamp">STATUS: RESOLVED</div>
+    <p class="eyebrow">Property Operations · STR · Quality Assurance</p>
+    <h1 class="headline">Twenty years of keeping guests, owners,<br>and vendors <span class="accent">on the same page.</span></h1>
+    <p class="hero-lede">
+      I'm Darwin Tapales — a property management and customer operations professional
+      who has spent two decades sitting at the intersection of guests who need answers,
+      vendors who need coordinating, and owners who need results. I've resolved escalations
+      for a global short-term rental platform, dispatched maintenance crews across live
+      properties, and led the coaching sessions that stop small problems from becoming
+      repeat ones.
+    </p>
+    <div class="hero-meta">
+      <span>📍 <strong>Antipolo City, Philippines</strong></span>
+      <span>✆ <strong>+63 968 475 7156</strong></span>
+      <span>✉ <strong>doletapales@gmail.com</strong></span>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="section-head">
+      <p class="section-tag">Core Competencies</p>
+      <h2 class="section-title">What I actually do</h2>
+    </div>
+    <div class="tags">
+      <span class="tag">Guest & Vendor Liaison</span>
+      <span class="tag">Listing Optimization</span>
+      <span class="tag">Maintenance Coordination</span>
+      <span class="tag">Process Automation</span>
+      <span class="tag">Process Improvement</span>
+      <span class="tag">Root Cause Analysis</span>
+      <span class="tag">Coaching & Calibration</span>
+      <span class="tag">Escalation Handling</span>
+      <span class="tag">Trust & Safety Enforcement</span>
+      <span class="tag">Technical Troubleshooting</span>
+    </div>
+  </section>
+
+  <section class="wrap" id="tools">
+    <div class="section-head">
+      <p class="section-tag">Systems I Run On</p>
+      <h2 class="section-title">Platforms & tools</h2>
+    </div>
+    <div class="tags">
+      <span class="tag tool">Airbnb</span>
+      <span class="tag tool">VRBO</span>
+      <span class="tag tool">Guesty</span>
+      <span class="tag tool">AppFolio</span>
+      <span class="tag tool">Z Inspector</span>
+      <span class="tag tool">RentVine</span>
+      <span class="tag tool">LeadSimple</span>
+      <span class="tag tool">Aptly</span>
+      <span class="tag tool">Jobber</span>
+      <span class="tag tool">Salesforce</span>
+      <span class="tag tool">Zendesk</span>
+      <span class="tag tool">Slack</span>
+    </div>
+  </section>
+
+  <section class="wrap" id="experience">
+    <div class="section-head">
+      <p class="section-tag">Ticket Queue</p>
+      <h2 class="section-title">Work history</h2>
+    </div>
+
+    <article class="ticket">
+      <div class="ticket-top">
+        <span class="ticket-id">TCK-001</span>
+        <span class="ticket-status">Resolved</span>
+      </div>
+      <h3 class="ticket-title">Assistant Property Manager — Work Order Specialist</h3>
+      <p class="ticket-org">Property management firm (US portfolio)</p>
+      <p class="ticket-dates">Jan 2025 – May 2026</p>
+      <ul>
+        <li>Coordinated with internal maintenance and dispatch teams to drive timely resolution of property issues.</li>
+        <li>Managed end-to-end communication and negotiation with external vendors and independent contractors.</li>
+      </ul>
+      <div class="tags">
+        <span class="tag tool">AppFolio</span><span class="tag tool">Z Inspector</span>
+        <span class="tag tool">RentVine</span><span class="tag tool">LeadSimple</span>
+        <span class="tag tool">Aptly</span><span class="tag tool">Jobber</span>
+      </div>
+    </article>
+
+    <article class="ticket">
+      <div class="ticket-top">
+        <span class="ticket-id">TCK-002</span>
+        <span class="ticket-status">Resolved</span>
+      </div>
+      <h3 class="ticket-title">Quality Assurance Analyst — Airbnb Account</h3>
+      <p class="ticket-org">Global BPO, STR/Airbnb line of business</p>
+      <p class="ticket-dates">Jun 2018 – Aug 2025</p>
+      <ul>
+        <li>Evaluated agent performance against organizational quality standards and service objectives.</li>
+        <li>Conducted root cause analyses to drive process improvements; led coaching and calibration sessions.</li>
+        <li>Implemented behavior-modification strategies to strengthen agent knowledge and service quality.</li>
+      </ul>
+    </article>
+
+    <article class="ticket">
+      <div class="ticket-top">
+        <span class="ticket-id">TCK-003</span>
+        <span class="ticket-status">Resolved</span>
+      </div>
+      <h3 class="ticket-title">STR Specialist / Case Manager — Airbnb Account</h3>
+      <p class="ticket-org">Global BPO, STR/Airbnb line of business</p>
+      <p class="ticket-dates">Apr 2015 – May 2018</p>
+      <ul>
+        <li>Delivered omnichannel support (phone, chat, email), navigating Airbnb policy for guests and hosts worldwide.</li>
+        <li>Investigated and resolved high-stakes complaints, disputes, and escalations through cross-functional collaboration.</li>
+        <li>Handled technical troubleshooting and account verification while enforcing trust, safety, and community standards.</li>
+        <li>Documented every interaction accurately to feed continuous system and process improvement.</li>
+      </ul>
+    </article>
+
+    <article class="ticket">
+      <div class="ticket-top">
+        <span class="ticket-id">TCK-004</span>
+        <span class="ticket-status">Resolved</span>
+      </div>
+      <h3 class="ticket-title">Assistant Property Manager / STR Specialist — Freelance</h3>
+      <p class="ticket-org">Independent contractor, multiple property accounts</p>
+      <p class="ticket-dates">Jun 2021 – Dec 2024</p>
+      <ul>
+        <li>Administered and optimized guest communications and property operations across multiple accounts.</li>
+        <li>Dispatched and scheduled the maintenance team to ensure repairs were completed on time.</li>
+        <li>Handled end-to-end listing creation and OTA integrations.</li>
+        <li>Served as primary liaison between property owners, clients, and maintenance vendors.</li>
+      </ul>
+      <div class="tags">
+        <span class="tag tool">Airbnb</span><span class="tag tool">VRBO</span>
+        <span class="tag tool">Guesty</span><span class="tag tool">Slack</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="wrap" id="cases">
+    <div class="section-head">
+      <p class="section-tag">Case Log</p>
+      <h2 class="section-title">How I handle it when things go sideways</h2>
+    </div>
+    <div class="case-grid">
+      <div class="case">
+        <span class="case-tag">Access Issue</span>
+        <p class="msg">"I just arrived but the door code isn't working — tried it three times."</p>
+        <p class="resolve"><strong>Resolution</strong>Verified the code, checked the smart lock remotely, and got the guest a backup access method immediately rather than leaving them waiting outside. Updated them at every step until they were in.</p>
+      </div>
+      <div class="case">
+        <span class="case-tag">Vendor No-Show</span>
+        <p class="msg">Scheduled plumber never showed — guest messaged asking where the tech was.</p>
+        <p class="resolve"><strong>Resolution</strong>Owned it with the guest first, no excuses. Called the vendor directly, secured the earliest reschedule, lined up a backup contractor as a fallback, and confirmed the completed job personally.</p>
+      </div>
+      <div class="case">
+        <span class="case-tag">Refund Delay</span>
+        <p class="msg">"Checked out four days ago and still haven't gotten my deposit back."</p>
+        <p class="resolve"><strong>Resolution</strong>Pulled the reservation, confirmed whether the delay was a bank timeline or an unprocessed refund, and either gave a clear explanation with dates or corrected it immediately and followed up personally once resolved.</p>
+      </div>
+      <div class="case">
+        <span class="case-tag">11 PM Escalation</span>
+        <p class="msg">Guest can't sleep because of loud neighbors, threatening a bad review.</p>
+        <p class="resolve"><strong>Resolution</strong>Acknowledged the disruption honestly, checked what could realistically be done that night, escalated anything safety-related immediately, and followed up first thing in the morning — without ever making a promise I couldn't keep.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="section-head">
+      <p class="section-tag">System Log</p>
+      <h2 class="section-title">Earlier career history</h2>
+    </div>
+    <div class="log">
+      <div class="log-row"><span class="log-role">Architectural Draftsman — Engineering & Architectural Services</span><span>Jun 2011 – Mar 2015</span></div>
+      <div class="log-row"><span class="log-role">Customer Service Associate / TSR — Mobile account, Australia</span><span>Sep 2012 – Feb 2014</span></div>
+      <div class="log-row"><span class="log-role">Technical Support Representative — Telecom account, Australia</span><span>Nov 2008 – Mar 2011</span></div>
+      <div class="log-row"><span class="log-role">Technical Support Associate — Gaming account, ANZ</span><span>Mar 2007 – Sep 2008</span></div>
+      <div class="log-row"><span class="log-role">Customer Support & TSR — Staffing services</span><span>Aug 2005 – Jun 2007</span></div>
+      <div class="log-row"><span class="log-role">Projectionist — Cinema</span><span>Sep 2003 – Jul 2005</span></div>
+      <div class="log-row"><span class="log-role">Cake Decorator — Bakeshop</span><span>Dec 2002 – May 2003</span></div>
+      <div class="log-row"><span class="log-role">Room Attendant — Hotel</span><span>May 2001 – Nov 2001</span></div>
+      <div class="log-row"><span class="log-role">Architectural Draftsman — City Hall, School Facilities Maintenance</span><span>Jul 2000 – Jan 2001</span></div>
+    </div>
+    <p class="log-note">
+      Roles from 2005–2014 involved omnichannel technical and billing support, troubleshooting, and CRM
+      documentation for telecom and gaming accounts across Australia and New Zealand — consistently
+      meeting AHT, CSAT, FCR, and QA targets.
+    </p>
+  </section>
+
+  <section class="wrap">
+    <div class="section-head">
+      <p class="section-tag">Education</p>
+      <h2 class="section-title">Background</h2>
+    </div>
+    <p style="font-size:16px; color:var(--text);">BS Architecture (Undergraduate) — Far Eastern University</p>
+  </section>
+
+  <section class="wrap" id="contact">
+    <div class="contact-card">
+      <p class="contact-ticket">Open a new ticket</p>
+      <h2>Let's talk about your property, your queue, or your next hire.</h2>
+      <p style="color:var(--text-dim); font-size:15.5px; max-width:520px;">
+        Whether it's guest operations, quality assurance, or vendor coordination —
+        I respond fast and I follow through until it's actually closed.
+      </p>
+      <div class="contact-links">
+        <a href="mailto:doletapales@gmail.com">doletapales@gmail.com</a>
+        <a href="tel:+639684757156">+63 968 475 7156</a>
+        <span style="color:var(--text-dim); border-bottom:none;">Antipolo City, Philippines</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  DARWIN O. TAPALES — PROPERTY & STR OPERATIONS · BUILT 2026
+</footer>
+
+<script>
+  const tickets = document.querySelectorAll('.ticket');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in-view');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  tickets.forEach(t => io.observe(t));
+</script>
+
+</body>
+</html>
